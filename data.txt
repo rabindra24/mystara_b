@@ -1,0 +1,185 @@
+cluster name : Cluster0
+username : mahatorabindrarm_db_user
+password : Xqq6xxDshn0Ad2zK
+
+
+
+
+MODEL :
+
+import mongoose from "mongoose";
+
+const userSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  email: { type: String, unique: true, required: true },
+  age: Number,
+}, { timestamps: true });
+
+const User = mongoose.model("User", userSchema);
+
+export default User;
+
+
+CRUD mongoose :
+
+import express from "express";
+import User from "../models/user.model.js";
+
+const router = express.Router();
+
+// ✅ Create a new user
+router.post("/", async (req, res) => {
+  try {
+    const user = new User(req.body);
+    await user.save();
+    res.status(201).json(user);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ✅ Get all users
+router.get("/", async (req, res) => {
+  try {
+    const users = await User.find();
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ✅ Get single user by ID
+router.get("/:id", async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ error: "User not found" });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ✅ Update user
+router.put("/:id", async (req, res) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!user) return res.status(404).json({ error: "User not found" });
+    res.json(user);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ✅ Delete user
+router.delete("/:id", async (req, res) => {
+  try {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) return res.status(404).json({ error: "User not found" });
+    res.json({ message: "User deleted successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+export default router;
+
+
+
+
+// File Upload Node js
+
+// server.js
+const express = require("express");
+const multer = require("multer");
+const cors = require("cors");
+
+const app = express();
+app.use(cors());
+
+// configure multer (store files in "uploads" folder)
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "uploads/");
+  },
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + "-" + file.originalname);
+  },
+});
+
+const upload = multer({ storage });
+
+// POST endpoint to receive file
+app.post("/upload", upload.single("myFile"), (req, res) => {
+  console.log("File received:", req.file);
+  res.json({ filename: req.file.filename, path: req.file.path });
+});
+
+app.listen(5000, () => console.log("Server running on http://localhost:5000"));
+
+
+// File Uplade react
+
+// FileUpload.js
+import React, { useState } from "react";
+
+function FileUpload() {
+  const [file, setFile] = useState(null);
+
+  const handleFileChange = (e) => {
+    setFile(e.target.files[0]);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!file) return alert("Please select a file");
+
+    const formData = new FormData();
+    formData.append("myFile", file);
+
+    try {
+      const response = await fetch("http://localhost:5000/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await response.json();
+      alert("File uploaded: " + data.filename);
+    } catch (err) {
+      console.error(err);
+      alert("Error uploading file");
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input type="file" onChange={handleFileChange} />
+      <button type="submit">Upload</button>
+    </form>
+  );
+}
+
+export default FileUpload;
+
+
+// Node Scrap pdf data : 
+
+const fs = require("fs");
+const pdf = require("pdf-parse");
+
+// Load your PDF file
+let dataBuffer = fs.readFileSync("sample.pdf");
+
+pdf(dataBuffer).then(function (data) {
+  // The extracted text
+  console.log("PDF Text:\n", data.text);
+
+  // Optional: save text to a file
+  fs.writeFileSync("output.txt", data.text);
+});
+
+
